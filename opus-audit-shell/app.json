@@ -1,0 +1,22 @@
+{
+  "inputs": [
+    {
+      "type": "file",
+      "label": "Select File to Audit",
+      "name": "file"
+    },
+    {
+      "type": "textarea",
+      "label": "Audit Prompt",
+      "name": "prompt",
+      "default": "Hi, I am building an algo trading app. Please audit this file for issues affecting win rate, code quality, and architecture. Use severity tags (CRITICAL, HIGH, MEDIUM, LOW)."
+    }
+  ],
+  "outputs": [
+    {
+      "type": "textarea",
+      "label": "Opus Audit Output",
+      "name": "result"
+    }
+  ]
+}
