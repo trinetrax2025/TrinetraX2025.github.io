@@ -2,74 +2,112 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Opus Audit Shell</title>
+  <title>TrinetraX Code Refinement Shell</title>
   <style>
     body {
       font-family: sans-serif;
-      padding: 20px;
       background: #f5f5f5;
+      padding: 20px;
+      display: flex;
+      gap: 20px;
     }
-    textarea, input[type="file"], button {
+    .left, .right {
+      flex: 1;
+      background: #fff;
+      padding: 20px;
+      border: 1px solid #ccc;
+    }
+    textarea, select, input[type="file"], button {
       display: block;
       margin: 10px 0;
       width: 100%;
-      max-width: 600px;
     }
     pre {
-      background: #fff;
+      background: #eee;
       padding: 10px;
-      border: 1px solid #ccc;
       white-space: pre-wrap;
+      border: 1px solid #ccc;
+      height: 400px;
+      overflow-y: auto;
     }
   </style>
 </head>
 <body>
-  <h1>Opus Audit Shell</h1>
-  <input type="file" id="fileInput" />
-  <textarea id="promptInput" rows="6">Hi, I am building an algo trading app. Please audit this file for issues affecting win rate, code quality, and architecture. Use severity tags (CRITICAL, HIGH, MEDIUM, LOW).</textarea>
-  <button id="runAudit">Run Audit</button>
-  <pre id="auditOutput">Awaiting invocation...</pre>
+  <div class="left">
+    <h2>Instructions</h2>
+    <input type="file" id="fileInput" />
+    <select id="modelSelect">
+      <option value="claude-opus-4" selected>Claude Opus 4</option>
+    </select>
+    <textarea id="instructionBox" rows="6" placeholder="Describe what you want the model to do...">Please improve this code for clarity, performance, and modular purity. Annotate changes with severity tags.</textarea>
+    <button id="processBtn">Process Updates</button>
+  </div>
+
+  <div class="right">
+    <h2>Code Preview</h2>
+    <textarea id="codeBox" rows="20" placeholder="Paste your code here or upload a file..."></textarea>
+    <h2>Model Response</h2>
+    <pre id="responseBox">Awaiting invocation...</pre>
+  </div>
 
   <script type="module">
     import { Puter } from 'https://cdn.jsdelivr.net/npm/puter.js/+esm';
-
     const puter = new Puter();
 
-    document.getElementById('runAudit').onclick = async () => {
-      const file = document.getElementById('fileInput').files[0];
-      const prompt = document.getElementById('promptInput').value;
-      const output = document.getElementById('auditOutput');
+    const fileInput = document.getElementById('fileInput');
+    const codeBox = document.getElementById('codeBox');
+    const instructionBox = document.getElementById('instructionBox');
+    const responseBox = document.getElementById('responseBox');
+    const processBtn = document.getElementById('processBtn');
+    const modelSelect = document.getElementById('modelSelect');
 
-      if (!file || !prompt) {
-        output.textContent = 'Please select a file and enter a prompt.';
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        codeBox.value = reader.result;
+      };
+      reader.readAsText(file);
+    });
+
+    processBtn.onclick = async () => {
+      const code = codeBox.value.trim();
+      const instruction = instructionBox.value.trim();
+      const model = modelSelect.value;
+
+      if (!code || !instruction) {
+        responseBox.textContent = 'Please provide code and instructions.';
         return;
       }
 
-      output.textContent = 'Uploading file and invoking Opus...';
+      responseBox.textContent = 'Invoking Opus...';
 
       try {
-        const uploadedPath = await puter.upload(file);
+        const blob = new Blob([code], { type: 'text/plain' });
+        const uploadedPath = await puter.upload(blob);
 
         const response = await puter.ai.chat([
           {
             role: 'user',
             content: [
               { type: 'file', puter_path: uploadedPath },
-              { type: 'text', text: prompt }
+              { type: 'text', text: instruction }
             ]
           }
         ], {
-          model: 'claude-opus-4',
+          model,
           stream: true,
           max_tokens: 3000
         });
 
-        output.textContent = '';
+        responseBox.textContent = '';
         for await (const part of response) {
-          output.textContent += part.text;
+          responseBox.textContent += part.text;
         }
       } catch (err) {
-        output.textContent = 'Error: ' + err.message;
+        responseBox.textContent = 'Error: ' + err.message;
       }
     };
   </script>
